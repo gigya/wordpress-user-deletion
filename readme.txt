@@ -3,8 +3,8 @@
 Contributors: gigya.com
 Tags: user deletion, batch, cron job
 Requires at least: 4.2
-Tested up to: 4.9
-Stable tag: 1.2
+Tested up to: 7.0
+Stable tag: 1.2.2
 License: GPLv2 or later
 
 Batch-delete multiple users from WordPress
