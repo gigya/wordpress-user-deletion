@@ -1,11 +1,11 @@
 <?php
 /**
- * Plugin Name: Gigya - User Deletion
- * Plugin URI: http://gigya.com
- * Description: Auxiliary plugin for Gigya – Social Infrastructure, allowing the batch deletion of users based on a CSV. Can also be used independently of Gigya.
- * Version: 1.2
- * Author: Gigya
- * Author URI: http://gigya.com
+ * Plugin Name: SAP Customer Data Cloud - User Deletion
+ * Plugin URI: https://www.sap.com/products/crm/customer-data-management.html
+ * Description: Auxiliary plugin for SAP Customer Data Cloud, allowing the batch deletion of users based on a CSV. Can also be used independently of SAP Customer Data Cloud.
+ * Version: 1.2.2
+ * Author: SAP SE
+ * Author URI: https://www.sap.com/products/crm/customer-data-management.html
  * License: GPL2+
  */
 
@@ -13,7 +13,7 @@ define( 'GIGYA_USER_DELETION', 'gigya_user_deletion' );
 define( 'GIGYA_USER_DELETION__PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'GIGYA_USER_DELETION__PLUGIN_URL', plugin_dir_url( __FILE__ ) );
 define( 'GIGYA_USER_DELETION__PERMISSION_LEVEL', 'manage_options' );
-define( 'GIGYA_USER_DELETION__VERSION', '1.1' );
+define( 'GIGYA_USER_DELETION__VERSION', '1.2.2' );
 define( 'GIGYA_USER_DELETION__SETTINGS', GIGYA_USER_DELETION . '_settings' );
 define( 'GIGYA_USER_DELETION__RUN_OPTION', GIGYA_USER_DELETION . '_last_run' );
 define( 'GIGYA_USER_DELETION__QUEUE', GIGYA_USER_DELETION . '_queue' );
@@ -60,6 +60,11 @@ function gigya_user_deletion_init() {
 function on_admin_form_update() {
 	if (!empty($_POST['gigya_user_deletion_settings']))
 	{
+		if ( ! current_user_can( GIGYA_USER_DELETION__PERMISSION_LEVEL ) ) {
+			return;
+		}
+		check_admin_referer( GIGYA_USER_DELETION__SETTINGS . '-group-options' );
+
 		$data = $_POST['gigya_user_deletion_settings'];
 
 		/* Form post-processing */
@@ -85,6 +90,11 @@ function on_admin_form_update() {
 		}
 		try
 		{
+			/* Only accept well-formed AWS region names (e.g. eu-west-1, us-gov-west-1) */
+			if ( ! is_string( $data['aws_region'] ) or ! preg_match( '/^[a-z]{2}(?:-[a-z]+)+-\d+$/', $data['aws_region'] ) ) {
+				throw new \InvalidArgumentException( 'Invalid AWS region' );
+			}
+
 			$s3_client = new \Aws\S3\S3Client(
 				array(
 					'region' => $data['aws_region'],
@@ -101,8 +111,9 @@ function on_admin_form_update() {
 				'Prefix' => $data['aws_directory'],
 			) );
 		}
-		catch ( \Aws\S3\Exception\S3Exception $e )
+		catch ( \Exception $e ) /* Includes \Aws\S3\Exception\S3Exception and the invalid region exception above */
 		{
+			error_log( 'Gigya user deletion: S3 settings validation failed: ' . $e->getMessage() );
 			add_settings_error( 'gigya_user_deletion_settings', 'api_validate', 'Error connecting to Amazon S3. Please check the WordPress debug log for more information. Your new S3 details have not been saved.', 'error' );
 			$existing_options = get_option( GIGYA_USER_DELETION__SETTINGS );
 
