@@ -46,4 +46,6 @@ For question about installations or configuration, please contact your account m
 * Fixed a PHP 5.x compatibility issue
 
 = 1.2.2 =
+* Fixed a potential XSS on the admin pages
+* Fixed a potential vulnerability where an unauthorized user could run the cron
 * Gigya renamed to SAP Customer Data Cloud
